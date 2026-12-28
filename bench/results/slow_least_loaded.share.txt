@@ -1,0 +1,3 @@
+relaylm_upstream_attempts_total{replica="r1",result="success"} 1140
+relaylm_upstream_attempts_total{replica="r2",result="success"} 1129
+relaylm_upstream_attempts_total{replica="r3",result="success"} 131

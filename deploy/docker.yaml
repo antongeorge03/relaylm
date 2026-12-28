@@ -1,0 +1,11 @@
+listen: ":8080"
+control_listen: ":9090"   # compose publishes this port on localhost only
+policy: least_loaded
+redis_addr: "redis:6379"
+timeouts: {first_byte: 5s, idle: 5s, shutdown: 20s}
+tenants:
+  - {name: demo, key_env: RELAYLM_KEY, rate: 50, burst: 100}
+replicas:
+  - {id: r1, url: "http://fake1:8001", model: demo, max_inflight: 256}
+  - {id: r2, url: "http://fake2:8001", model: demo, max_inflight: 256}
+  - {id: r3, url: "http://fake3:8001", model: demo, max_inflight: 256}

@@ -1,0 +1,19 @@
+{
+  "name": "kill_stream-false_attempts-3",
+  "target_rps": 200,
+  "seconds": 12.246865033,
+  "sent": 2400,
+  "ok": 2400,
+  "problems": {},
+  "achieved_ok_rps": 195.96851876239666,
+  "ttft_ms": {
+    "p50": 251.848,
+    "p95": 252.652,
+    "p99": 253.58
+  },
+  "total_ms": {
+    "p50": 251.859,
+    "p95": 252.662,
+    "p99": 253.58
+  }
+}

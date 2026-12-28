@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package relaylm.control.v1;
+
+option go_package = "github.com/antongeorge03/relaylm/proto/control/v1;controlv1";
+
+// Control is the operator-facing API. It is separate from the public HTTP API
+// so it can be bound to a private address.
+service Control {
+  // ListReplicas returns the gateway's live view of every model server.
+  rpc ListReplicas(ListReplicasRequest) returns (ListReplicasResponse);
+  // SetDraining stops (or resumes) sending new requests to one replica.
+  // Requests already running on it are left to finish.
+  rpc SetDraining(SetDrainingRequest) returns (SetDrainingResponse);
+}
+
+message ListReplicasRequest {}
+
+message ListReplicasResponse {
+  repeated Replica replicas = 1;
+}
+
+message SetDrainingRequest {
+  string replica_id = 1;
+  bool draining = 2;
+}
+
+message SetDrainingResponse {
+  Replica replica = 1;
+}
+
+message Replica {
+  string id = 1;
+  string url = 2;
+  string model = 3;
+  int32 inflight = 4;
+  int32 max_inflight = 5;
+  bool healthy = 6;
+  bool draining = 7;
+  // "closed" (normal), "open" (cut off after failures) or "half_open" (testing).
+  string breaker = 8;
+}

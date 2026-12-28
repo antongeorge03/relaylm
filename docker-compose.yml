@@ -1,0 +1,23 @@
+# RELAYLM_KEY=choose-a-key docker compose up --build
+x-fake: &fake
+  build: .
+  image: relaylm
+  entrypoint: ["/usr/local/bin/fakellm", "-addr", ":8001"]
+
+services:
+  gateway:
+    build: .
+    image: relaylm
+    environment:
+      RELAYLM_KEY: ${RELAYLM_KEY:?set RELAYLM_KEY to any secret string}
+    ports: ["127.0.0.1:8088:8080", "127.0.0.1:9090:9090"]
+    depends_on: [redis, fake1, fake2, fake3]
+  redis:
+    image: redis:7-alpine
+  fake1: *fake
+  fake2: *fake
+  fake3: *fake
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9091:9090"]
