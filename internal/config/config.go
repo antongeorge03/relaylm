@@ -95,8 +95,8 @@ func (c *Config) validate() error {
 	var errs []error
 	bad := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
 
-	if c.Policy != "least_loaded" && c.Policy != "round_robin" {
-		bad("policy %q: want least_loaded or round_robin", c.Policy)
+	if c.Policy != "least_loaded" && c.Policy != "round_robin" && c.Policy != "latency_aware" {
+		bad("policy %q: want least_loaded, round_robin or latency_aware", c.Policy)
 	}
 	if c.MaxAttempts < 1 {
 		bad("max_attempts must be at least 1")

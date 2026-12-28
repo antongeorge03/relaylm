@@ -59,6 +59,17 @@ Measured with `bench/run.sh` on a shared 2-core 2.1 GHz cloud VM. The load gener
 | A server is killed mid-run, streaming | 13 of 2,400 broke with retries, 17 without. The 13 had already begun streaming |
 | One of three servers is 10x slower | It got 5.5% of requests with least-loaded routing, 33% with round robin |
 
+### Latency-aware routing
+
+With one of three simulated servers 10x slower, at 200 requests/s for 20 s (one run each on a Windows PC, Ryzen 7 5800H):
+
+| Policy | p50 | p99 | Requests sent to the slow server |
+|---|---|---|---|
+| `least_loaded` | 248 ms | 2,407 ms | 207 of 4,000 |
+| `latency_aware` | 248 ms | 250 ms | 33 of 4,000 |
+
+Each server is scored as recent latency x (running requests + 1), and the lowest score wins. Latency is a moving average of successful answers.
+
 ## Layout
 
 | Path | What is there |
@@ -77,6 +88,7 @@ Measured with `bench/run.sh` on a shared 2-core 2.1 GHz cloud VM. The load gener
 - Health and breaker state is kept per gateway, not shared.
 - If Redis is down, requests are let through unlimited, by choice.
 - Retries have no overall budget, so a wide outage can multiply load by up to `max_attempts`.
+- With `latency_aware`, a slow server that recovers may go unnoticed in light traffic, because it gets few requests to prove it.
 
 ## Roadmap
 

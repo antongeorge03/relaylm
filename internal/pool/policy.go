@@ -1,11 +1,16 @@
 package pool
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+	"time"
+)
 
 // Candidate is what a policy may look at when choosing.
 type Candidate struct {
 	ID       string
 	Inflight int
+	Latency  time.Duration // recent answer time; 0 means not measured yet
 }
 
 // Policy picks one index from a non-empty list. The pool calls it while holding
@@ -22,6 +27,8 @@ func NewPolicy(name string) (Policy, error) {
 		return &roundRobin{}, nil
 	case "least_loaded":
 		return &leastLoaded{}, nil
+	case "latency_aware":
+		return &latencyAware{}, nil
 	}
 	return nil, fmt.Errorf("unknown policy %q", name)
 }
@@ -47,4 +54,24 @@ func (l *leastLoaded) Pick(c []Candidate) int {
 		}
 	}
 	return best
+}
+
+type latencyAware struct{ start int }
+
+func (l *latencyAware) Pick(c []Candidate) int {
+	l.start++
+	best := l.start % len(c)
+	for k := 1; k < len(c); k++ {
+		if i := (l.start + k) % len(c); score(c[i]) < score(c[best]) {
+			best = i
+		}
+	}
+	return best
+}
+
+func score(c Candidate) time.Duration {
+	if c.Latency == 0 && c.Inflight > 0 {
+		return math.MaxInt64 // not measured yet: wait for its first answer
+	}
+	return c.Latency * time.Duration(c.Inflight+1)
 }

@@ -45,6 +45,7 @@ type replica struct {
 	breaker   breakerState
 	fails     int // consecutive failures while closed
 	openUntil time.Time
+	latency   time.Duration // moving average of successful answers
 }
 
 // Status is a read-only copy of a replica's state.
@@ -89,6 +90,7 @@ type Lease struct {
 	pool    *Pool
 	r       *replica
 	probe   bool
+	start   time.Time
 	once    sync.Once
 }
 
@@ -119,7 +121,7 @@ func (p *Pool) Acquire(model string, tried map[string]bool) (*Lease, error) {
 			continue
 		}
 		ready = append(ready, r)
-		loads = append(loads, Candidate{ID: r.id, Inflight: r.inflight})
+		loads = append(loads, Candidate{ID: r.id, Inflight: r.inflight, Latency: r.latency})
 	}
 	switch {
 	case !known:
@@ -131,7 +133,7 @@ func (p *Pool) Acquire(model string, tried map[string]bool) (*Lease, error) {
 	}
 
 	r := ready[p.opt.Policy.Pick(loads)]
-	l := &Lease{ID: r.id, URL: r.url, pool: p, r: r}
+	l := &Lease{ID: r.id, URL: r.url, pool: p, r: r, start: now}
 	if r.breaker == open { // cooldown is over: this request is the probe
 		r.breaker = halfOpen
 		l.probe = true
@@ -147,6 +149,14 @@ func (l *Lease) Done(o Outcome) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		r.inflight--
+		if o == Success {
+			took := p.opt.Now().Sub(l.start)
+			if r.latency == 0 {
+				r.latency = took
+			} else {
+				r.latency = (r.latency*4 + took) / 5
+			}
+		}
 
 		if l.probe {
 			switch o {

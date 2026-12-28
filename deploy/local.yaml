@@ -1,7 +1,7 @@
 # For running everything on your own machine. See deploy/docker.yaml for Compose.
 listen: "127.0.0.1:8088"
 control_listen: "127.0.0.1:9090"
-policy: least_loaded      # or round_robin
+policy: latency_aware      # or round_robin
 max_attempts: 3
 health_every: 1s
 timeouts: {first_byte: 5s, idle: 5s, shutdown: 20s}
